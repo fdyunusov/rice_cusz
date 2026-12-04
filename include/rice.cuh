@@ -51,6 +51,7 @@ __host__ __device__ inline int32_t zigzag_decode(uint32_t n) {
   return (int32_t)((n >> 1) ^ -(int32_t)(n & 1u));
 }
 
+// q number of 1s + 1 stop bit + k remainders
 __host__ __device__ inline uint32_t rice_bitlen(uint32_t v, int k) {
   return (v >> k) + 1u + (uint32_t)k;
 }

@@ -56,7 +56,7 @@ static std::vector<float> load_bin(const std::string& path) {
   return x;
 }
 
-// biggest error
+// Calculate the biggest error in the dataset
 static float max_abs_err(const float* a, const float* b, size_t n) {
   float m = 0.f;
   for (size_t i = 0; i < n; ++i) {

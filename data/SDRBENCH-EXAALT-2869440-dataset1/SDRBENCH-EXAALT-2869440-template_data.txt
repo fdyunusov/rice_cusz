@@ -1,0 +1,22 @@
+DATASET NAME:  EXAALT (MD simulation)
+
+DATASET OWNER’S NAME AND CONTACT: Sheng Di, sdi1@anl.gov
+
+ARRAY DIMENSION (1D, 2D,…): 1D
+
+DATAPOINT NUMBER: 2869440
+
+DATA NATURE (INTEGER, DECIMAL,…): 
+ DECIMAL
+ROW AND COLUMN NAMES:  
+
+PHYSICAL DESCRIPTION OF THE DATASET (DIMENSION 1: TIME, DIMENSION 2: SPACE X, DIMENSION 3: SPACE Y, DIMENSION 4: TEMPERATURE, …: 
+Similar to HACC data, there are 6 variables, which are xx,yy,zz and vx,vy,vz respectively, representing the coordinate and velocity.
+They are 1D data arrays, and the index of the data indicates the particle number. 
+
+ENDIAN FORMAT (LITTLE, BIG):
+LITTLE
+PRECISION (DOUBLE, SINGLE):
+SINGLE
+ADDITIONAL GRAPHS: 
+
