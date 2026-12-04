@@ -13,6 +13,7 @@ struct GpuRunOutput {
   std::vector<uint8_t> archive;
 };
 
+// print our menu
 static void usage(const char* argv0) {
   printf("Usage: %s [options]\n", argv0);
   printf("  --n N           number of floats (default 1048576)\n");
@@ -123,6 +124,7 @@ int main(int argc, char** argv) {
   //bool do_self = false;
   std::string out_file;
 
+  // handle user inputs
   for (int i = 1; i < argc; ++i) {
     if (!strcmp(argv[i], "--help")) {
       usage(argv[0]);
@@ -144,6 +146,7 @@ int main(int argc, char** argv) {
     }
   }
 
+  // load binary input
   std::vector<float> x;
   if (!file.empty()) {
     x = load_bin(file);
@@ -153,10 +156,11 @@ int main(int argc, char** argv) {
     printf("Synthetic pattern='%s'  n=%zu\n", pattern.c_str(), n);
   }
 
+  // for dbg only
   inspect_float_slice(x, x.size());
 
   // Optional quick bisection test on a prefix slice:
-  const size_t kMaxTestElems = 16777216; // try 65536, 1048576, 16777216, then full x.size()
+  const size_t kMaxTestElems = n; // try 65536, 1048576, 16777216, then full x.size()
   if (x.size() > kMaxTestElems) {
     x.resize(kMaxTestElems);
     fprintf(stderr, "[dbg] truncated input to first %zu floats for isolation\n", x.size());

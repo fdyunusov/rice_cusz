@@ -33,7 +33,7 @@ If `-arch=native` fails, set e.g. `-arch=sm_86` for an RTX 30-series GPU.
 ## Usage
 
 ```
-sz_rice --file data.bin --eb 1e-4 --rice-k 3
+sz_rice --n 65536 --file data.bin --eb 1e-4 --rice-k 3
 ```
 For USF gaivi cluster ***Build and Run*** using sh script
 ```
@@ -43,6 +43,7 @@ For USF gaivi cluster ***Build and Run*** using sh script
 
 | Flag | Meaning |
 |------|---------|
+| `--n` | Number of floats|
 | `--eb` | Absolute error bound |
 | `--rice-k` | Rice parameter \(k\) (try 1–4) |
 | `--file` | Raw `float32` binary |

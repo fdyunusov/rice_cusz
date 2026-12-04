@@ -8,12 +8,14 @@
 #include <cstring>
 #include <stdexcept>
 
+// size of ceach  symbol chunk
 static constexpr uint32_t kChunkSize = 256;
 
+// meta data header
 struct RiceHeader {
-  uint32_t n;
-  uint32_t rice_k;
-  uint32_t nwords;
+  uint32_t n; // symbol size
+  uint32_t rice_k; // k size
+  uint32_t nwords; // num of 32 bit words
   uint32_t chunk_size;
   uint32_t num_chunks;
   uint32_t reserved;
@@ -46,15 +48,6 @@ __host__ __device__ inline void write_bits_atomic(uint32_t* words,
     nbits -= take;
     bit_off += (uint64_t)take;
   }
-}
-
-__host__ __device__ inline uint32_t read_bit(const uint32_t* words,
-                                            uint64_t& bit_off) {
-  uint32_t word = (uint32_t)(bit_off >> 5);
-  uint32_t bit = (uint32_t)(bit_off & 31ull);
-  uint32_t b = (words[word] >> bit) & 1u;
-  ++bit_off;
-  return b;
 }
 
 // ---------------------------------------------------------------------------
@@ -169,6 +162,7 @@ __global__ void kernel_decode_chunks(const uint32_t* words,
 std::vector<uint8_t> rice_compress_device(const int32_t* d_delta, size_t n,
                                           int rice_k, cudaStream_t stream) {
   if (n == 0) return {};
+  // currently tested for k = 16
   if (rice_k < 0 || rice_k > 16) {
     fprintf(stderr, "rice_k must be in [0,16]\n");
     exit(EXIT_FAILURE);
@@ -225,6 +219,7 @@ std::vector<uint8_t> rice_compress_device(const int32_t* d_delta, size_t n,
   DBG_SYNC_STAGE("kernel_chunk_offsets", stream);
   CUDA_CHECK(cudaGetLastError());
 
+  // meta data
   RiceHeader hdr{};
   hdr.n = (uint32_t)n;
   hdr.rice_k = (uint32_t)rice_k;
@@ -234,6 +229,7 @@ std::vector<uint8_t> rice_compress_device(const int32_t* d_delta, size_t n,
   hdr.reserved = 0;
   hdr.total_bits = total_bits;
 
+  // compressed file = header + chunks_offset + words
   size_t bytes = sizeof(RiceHeader) +
                  (size_t)(num_chunks + 1) * sizeof(uint64_t) +
                  (size_t)nwords * sizeof(uint32_t);
@@ -257,9 +253,12 @@ std::vector<uint8_t> rice_compress_device(const int32_t* d_delta, size_t n,
   return out;
 }
 
+// decomppresing file 
 void rice_decompress_device(const uint8_t* host_archive, size_t archive_bytes,
                             int32_t* d_delta, size_t n_expected,
                             cudaStream_t stream) {
+  
+  // validate file size
   if (archive_bytes < sizeof(RiceHeader)) {
     fprintf(stderr, "rice archive too small\n");
     exit(EXIT_FAILURE);
@@ -271,6 +270,7 @@ void rice_decompress_device(const uint8_t* host_archive, size_t archive_bytes,
     exit(EXIT_FAILURE);
   }
 
+  // verify compressed file metadata is correct
   const uint8_t* ptr = host_archive + sizeof(RiceHeader);
   size_t chunk_bytes = (size_t)(hdr.num_chunks + 1) * sizeof(uint64_t);
   size_t word_bytes = (size_t)hdr.nwords * sizeof(uint32_t);
@@ -279,6 +279,7 @@ void rice_decompress_device(const uint8_t* host_archive, size_t archive_bytes,
     exit(EXIT_FAILURE);
   }
 
+  // reconstruct chunk_offset and compressed words arrays
   uint64_t* d_chunk_offs = nullptr;
   uint32_t* d_words = nullptr;
   CUDA_CHECK(cudaMalloc(&d_chunk_offs, chunk_bytes));
@@ -290,9 +291,11 @@ void rice_decompress_device(const uint8_t* host_archive, size_t archive_bytes,
                              stream));
 
   int blocks = (int)((hdr.num_chunks + kChunkSize - 1) / kChunkSize);
+  
+  // decompress words back to lorenzo d_delta
   kernel_decode_chunks<<<blocks, kChunkSize, 0, stream>>>(
-      d_words, d_chunk_offs, d_delta, hdr.n, (int)hdr.rice_k, hdr.chunk_size,
-      hdr.num_chunks);
+    d_words, d_chunk_offs, d_delta, hdr.n, (int)hdr.rice_k, hdr.chunk_size,
+    hdr.num_chunks);
   CUDA_CHECK(cudaGetLastError());
   CUDA_CHECK(cudaStreamSynchronize(stream));
 
