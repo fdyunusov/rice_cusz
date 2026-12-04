@@ -71,28 +71,3 @@ void lorenzo_reconstruct_device(const int32_t* d_delta, float* d_out, size_t n,
   CUDA_CHECK(cudaGetLastError());
   CUDA_CHECK(cudaFree(d_pre));
 }
-
-// ---------------------------------------------------------------------------
-// Host reference
-// ---------------------------------------------------------------------------
-
-void lorenzo_quant_host(const float* x, int32_t* delta, size_t n, float eb) {
-  double inv_ebx2 = 1.0 / (2.0 * (double)eb);
-  int32_t prev = 0;
-  for (size_t i = 0; i < n; ++i) {
-    int32_t d_pre = (int32_t)llrint((double)x[i] * inv_ebx2);
-    int32_t pred = (i == 0) ? 0 : prev;
-    delta[i] = d_pre - pred;
-    prev = d_pre;
-  }
-}
-
-void lorenzo_reconstruct_host(const int32_t* delta, float* out, size_t n,
-                              float eb) {
-  double ebx2 = 2.0 * (double)eb;
-  int64_t acc = 0;
-  for (size_t i = 0; i < n; ++i) {
-    acc += delta[i];
-    out[i] = (float)((double)acc * ebx2);
-  }
-}

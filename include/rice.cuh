@@ -43,12 +43,6 @@ void rice_decompress_device(const uint8_t* host_archive, size_t archive_bytes,
                             int32_t* d_delta, size_t n_expected,
                             cudaStream_t stream = 0);
 
-/** Host reference encode/decode for unit tests. */
-std::vector<uint8_t> rice_compress_host(const int32_t* delta, size_t n,
-                                        int rice_k);
-void rice_decompress_host(const uint8_t* archive, size_t archive_bytes,
-                          int32_t* delta_out, size_t n_expected);
-
 __host__ __device__ inline uint32_t zigzag_encode(int32_t n) {
   return (uint32_t)((n << 1) ^ (n >> 31));
 }

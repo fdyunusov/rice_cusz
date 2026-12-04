@@ -24,8 +24,3 @@ void lorenzo_quant_device(const float* d_x, int32_t* d_delta, size_t n,
 /** Reconstruct floats from decoded deltas via inclusive scan + scale. */
 void lorenzo_reconstruct_device(const int32_t* d_delta, float* d_out, size_t n,
                                 float eb, cudaStream_t stream = 0);
-
-/** Host helpers for testing without Rice. */
-void lorenzo_quant_host(const float* x, int32_t* delta, size_t n, float eb);
-void lorenzo_reconstruct_host(const int32_t* delta, float* out, size_t n,
-                              float eb);

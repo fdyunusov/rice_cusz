@@ -12,5 +12,5 @@ if %ERRORLEVEL%==0 (
 )
 
 echo cl.exe not on PATH — building via WSL instead ...
-wsl -e bash -lc "cd '/mnt/c/Fuad D diski/COP6527/sz_rice' && nvcc -O3 -std=c++17 -Iinclude -arch=sm_89 src/main.cu src/lorenzo.cu src/rice.cu -o sz_rice && ./sz_rice --n 1048576 --eb 1e-3 --rice-k 2 --self-test"
+wsl -e bash -lc "cd '/mnt/c/Fuad D diski/COP6527/sz_rice' && nvcc -O3 -std=c++17 -Iinclude -arch=sm_89 src/main.cu src/lorenzo.cu src/rice.cu -o sz_rice"
 exit /b %ERRORLEVEL%

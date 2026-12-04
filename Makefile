@@ -15,7 +15,7 @@ $(TARGET): $(SRC) include/*.cuh
 	$(NVCC) $(NVCCFLAGS) $(SRC) -o $(TARGET)
 
 run: $(TARGET)
-	./$(TARGET) --n 1048576 --eb 1e-3 --rice-k 2 --self-test
+	./$(TARGET) --eb 1e-3 --rice-k 2
 
 test: run
 

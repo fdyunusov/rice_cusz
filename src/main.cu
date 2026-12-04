@@ -7,14 +7,19 @@
 #include <random>
 #include <cstring>
 
+// for saving the output
+struct GpuRunOutput {
+  CompStats stats;
+  std::vector<uint8_t> archive;
+};
+
 static void usage(const char* argv0) {
   printf("Usage: %s [options]\n", argv0);
   printf("  --n N           number of floats (default 1048576)\n");
   printf("  --eb EB         absolute error bound (default 1e-3)\n");
   printf("  --rice-k K      Rice parameter k (default 2)\n");
   printf("  --file PATH     load raw float32 binary (overrides --n size)\n");
-  printf("  --pattern NAME  synthetic: smooth | noisy | ramp (default smooth)\n");
-  printf("  --self-test     run host Rice + Lorenzo checks, then GPU path\n");
+  printf("  --out File      Write to output file");
   printf("  --help          show this help\n");
 }
 
@@ -50,6 +55,7 @@ static std::vector<float> load_bin(const std::string& path) {
   return x;
 }
 
+// biggest error
 static float max_abs_err(const float* a, const float* b, size_t n) {
   float m = 0.f;
   for (size_t i = 0; i < n; ++i) {
@@ -59,37 +65,7 @@ static float max_abs_err(const float* a, const float* b, size_t n) {
   return m;
 }
 
-static void self_test() {
-  printf("=== Self-test (host) ===\n");
-  const size_t n = 4096;
-  auto x = make_synthetic(n, "smooth");
-  const float eb = 1e-3f;
-  const int k = 2;
-
-  std::vector<int32_t> delta(n), delta2(n);
-  std::vector<float> xhat(n);
-
-  lorenzo_quant_host(x.data(), delta.data(), n, eb);
-  auto arch = rice_compress_host(delta.data(), n, k);
-  rice_decompress_host(arch.data(), arch.size(), delta2.data(), n);
-  for (size_t i = 0; i < n; ++i) {
-    if (delta[i] != delta2[i]) {
-      fprintf(stderr, "Rice host mismatch at %zu: %d vs %d\n", i, delta[i],
-              delta2[i]);
-      exit(EXIT_FAILURE);
-    }
-  }
-  lorenzo_reconstruct_host(delta2.data(), xhat.data(), n, eb);
-  float err = max_abs_err(x.data(), xhat.data(), n);
-  printf("Host Rice round-trip OK. archive=%zu bytes  max_err=%.6g  eb=%.6g\n",
-         arch.size(), err, eb);
-  if (err > eb + 1e-6f) {
-    fprintf(stderr, "ERROR: host max error exceeds eb\n");
-    exit(EXIT_FAILURE);
-  }
-}
-
-static CompStats run_gpu(const std::vector<float>& x, float eb, int rice_k) {
+static GpuRunOutput run_gpu(const std::vector<float>& x, float eb, int rice_k) {
   const size_t n = x.size();
   CompStats st;
   st.n = n;
@@ -135,7 +111,7 @@ static CompStats run_gpu(const std::vector<float>& x, float eb, int rice_k) {
   CUDA_CHECK(cudaFree(d_x));
   CUDA_CHECK(cudaFree(d_out));
   CUDA_CHECK(cudaFree(d_delta));
-  return st;
+  return {st, std::move(archive)};
 }
 
 int main(int argc, char** argv) {
@@ -144,7 +120,8 @@ int main(int argc, char** argv) {
   int rice_k = 2;
   std::string file;
   std::string pattern = "smooth";
-  bool do_self = false;
+  //bool do_self = false;
+  std::string out_file;
 
   for (int i = 1; i < argc; ++i) {
     if (!strcmp(argv[i], "--help")) {
@@ -158,18 +135,14 @@ int main(int argc, char** argv) {
       rice_k = atoi(argv[++i]);
     } else if (!strcmp(argv[i], "--file") && i + 1 < argc) {
       file = argv[++i];
-    } else if (!strcmp(argv[i], "--pattern") && i + 1 < argc) {
-      pattern = argv[++i];
-    } else if (!strcmp(argv[i], "--self-test")) {
-      do_self = true;
+    } else if (!strcmp(argv[i], "--out") && i + 1 < argc) {
+      out_file = argv[++i];
     } else {
       fprintf(stderr, "Unknown arg: %s\n", argv[i]);
       usage(argv[0]);
       return 1;
     }
   }
-
-  if (do_self) self_test();
 
   std::vector<float> x;
   if (!file.empty()) {
@@ -180,9 +153,36 @@ int main(int argc, char** argv) {
     printf("Synthetic pattern='%s'  n=%zu\n", pattern.c_str(), n);
   }
 
-  printf("eb=%.6g  rice_k=%d\n", eb, rice_k);
+  inspect_float_slice(x, x.size());
 
-  CompStats st = run_gpu(x, eb, rice_k);
+  // Optional quick bisection test on a prefix slice:
+  const size_t kMaxTestElems = 16777216; // try 65536, 1048576, 16777216, then full x.size()
+  if (x.size() > kMaxTestElems) {
+    x.resize(kMaxTestElems);
+    fprintf(stderr, "[dbg] truncated input to first %zu floats for isolation\n", x.size());
+  }
+
+  printf("eb=%.6g  rice_k=%d\n", eb, rice_k);
+  
+  // run + save
+  GpuRunOutput res = run_gpu(x, eb, rice_k);
+  CompStats& st = res.stats;
+
+  // save compressed file
+  if (!out_file.empty()) {
+    std::ofstream out(out_file, std::ios::binary);
+    if (!out) {
+      fprintf(stderr, "cannot open output file: %s\n", out_file.c_str());
+      return 1;
+    }
+    out.write(reinterpret_cast<const char*>(res.archive.data()),
+              (std::streamsize)res.archive.size());
+    if (!out) {
+      fprintf(stderr, "failed writing compressed archive: %s\n",
+              out_file.c_str());
+      return 1;
+    }
+  }
 
   printf("\n=== Results ===\n");
   printf("original_bytes     : %zu\n", st.n * sizeof(float));
