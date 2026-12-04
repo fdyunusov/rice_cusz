@@ -37,6 +37,11 @@ sz_rice --n 1048576 --eb 1e-3 --rice-k 2 --pattern smooth
 sz_rice --file data.bin --eb 1e-4 --rice-k 3
 sz_rice --self-test
 ```
+For USF gaivi cluster ***Build and Run*** using sh script
+```
+./run_rice.sh --file data/SDRBENCH-EXAALT-2869440-dataset1/vx.f32  --eb 1e-3 --rice-k 16 --out cusz_out_zip/rice.sz
+
+```
 
 | Flag | Meaning |
 |------|---------|
@@ -46,6 +51,7 @@ sz_rice --self-test
 | `--pattern` | `smooth` / `noisy` / `ramp` |
 | `--file` | Raw `float32` binary |
 | `--self-test` | Host correctness checks first |
+| `--out` | Output compressed file
 
 ## Layout
 
@@ -57,15 +63,8 @@ sz_rice/
   src/lorenzo.cu         Prediction / reconstruction kernels
   src/rice.cu            GPU Rice encode/decode
   src/main.cu            CLI, timing, verification
-  STEP_BY_STEP.md        How to finish report/demo
-  Makefile / build.bat
+  Makefile / build.bat / run_rice.sh
 ```
-
-## Team split (suggested)
-
-- Person A: Lorenzo / error-bound experiments / datasets  
-- Person B: Rice bit-packing / timing tables  
-- Both: report + demo  
 
 ## Citation note for the report
 
