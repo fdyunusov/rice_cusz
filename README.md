@@ -37,7 +37,7 @@ sz_rice --n 65536 --file data.bin --eb 1e-4 --rice-k 3
 ```
 For USF gaivi cluster ***Build and Run*** using sh script
 ```
-./run_rice.sh --file data/SDRBENCH-EXAALT-2869440-dataset1/vx.f32  --eb 1e-3 --rice-k 16 --out cusz_out_zip/rice.sz
+./run_rice.sh --file data/SDRBENCH-EXAALT-2869440-dataset1/vx.f32 --n 280953867  --eb 1e-3 --rice-k 16 --out rice.sz
 
 ```
 
