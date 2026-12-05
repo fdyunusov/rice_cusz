@@ -25,7 +25,7 @@ build.bat
 
 ```bash
 make
-./sz_rice --self-test --n 1048576 --eb 1e-3 --rice-k 2
+./sz_rice --n 1048576 --file path/file --eb 1e-3 --rice-k 2
 ```
 
 If `-arch=native` fails, set e.g. `-arch=sm_86` for an RTX 30-series GPU.
@@ -37,7 +37,7 @@ sz_rice --n 65536 --file data.bin --eb 1e-4 --rice-k 3
 ```
 For USF gaivi cluster ***Build and Run*** using sh script
 ```
-./run_rice.sh --file data/SDRBENCH-EXAALT-2869440-dataset1/vx.f32 --n 280953867  --eb 1e-3 --rice-k 16 --out rice.sz
+./run_rice.sh --file data/SDRBENCH-EXAALT-2869440-dataset1/vx.f32 --n 16777216  --eb 1e-3 --rice-k 16 --out rice.sz
 
 ```
 
