@@ -17,11 +17,6 @@
  *   1) per-symbol bit length
  *   2) exclusive scan -> write offsets
  *   3) pack bits into a uint32 word array
- *
- * Parallel decode (block-wise):
- *   Each CUDA block owns a contiguous range of symbols whose bitstream
- *   slice is described by [bit_offset, bit_length]. Blocks decode sequentially
- *   inside the block (simple + correct). For class-project scale this is enough.
  */
 
 struct RiceArchive {

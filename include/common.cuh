@@ -48,6 +48,7 @@ inline double seconds_since(
   return std::chrono::duration<double>(clock::now() - t0).count();
 }
 
+// Benchmarking struct
 struct CompStats {
   size_t n = 0;
   size_t compressed_bytes = 0;
@@ -68,6 +69,7 @@ struct CompStats {
   }
 };
 
+// DBG, check for nan and infinite in the dataset
 static void inspect_float_slice(const std::vector<float>& x, size_t count) {
   size_t limit = std::min(count, x.size());
   float min_v = std::numeric_limits<float>::infinity();
